@@ -344,13 +344,6 @@ h2 {
     padding: clamp(5rem, 10vw, 9rem) 1.5rem;
 }
 
-.about {
-    display: grid;
-    grid-template-columns: 0.85fr 1.15fr;
-    align-items: center;
-    gap: clamp(3rem, 8vw, 8rem);
-}
-
 .about-copy {
     max-width: 31rem;
 }
@@ -401,10 +394,6 @@ h2 {
     border: 1px solid var(--line);
     border-radius: 46% 46% 1.2rem 1.2rem;
     box-shadow: var(--shadow);
-}
-
-.image-slot--large {
-    min-height: clamp(380px, 50vw, 590px);
 }
 
 .image-slot::before,
@@ -1212,10 +1201,6 @@ code {
     font-weight: 400;
     line-height: 1.05;
     text-align: center;
-}
-
-.project-card-binder.has-image .binder-preview-art {
-    display: none;
 }
 
 .project-card-chrono .chrono-preview-art {
@@ -2508,10 +2493,6 @@ code {
 
     .sakura-branch {
         width: 68vw;
-    }
-
-    .about {
-        grid-template-columns: 1fr;
     }
 
     .about-copy {

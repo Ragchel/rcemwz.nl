@@ -22,6 +22,3 @@ magick source.png -resize '720x720>' -strip -quality 80 -define webp:method=6 ca
 ```
 
 Empty or missing numbers remain visible as empty pockets.
-
-The optional `preview.webp` is shared by the homepage and project overview. When
-it is missing, the site shows a built-in illustrated binder cover instead.
