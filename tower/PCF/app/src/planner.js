@@ -78,28 +78,19 @@ function evaluateLoadouts(loadouts, coreModules, assistEfficiency, overrides, le
     });
 }
 
-/** Per-module, which Chrono Field stats are already real on that module — a module can't roll the same substat type twice. */
-function buildUsedStatsByModule(coreModules) {
-    const map = new Map();
-    const modules = coreModules instanceof Map ? coreModules.values() : coreModules;
-    for (const module of modules) map.set(module.key, usedChronoFieldStats(module.slots));
-    return map;
-}
-
-/** True if `assignment` would put the same stat on the same module twice — either against a real existing one, or against itself. */
-function hasDuplicateStatPerModule(assignment, usedStatsByModule) {
-    const seenByModule = new Map();
-    for (const item of assignment) {
-        if (usedStatsByModule.get(item.moduleKey)?.has(item.stat)) return true;
-        let seen = seenByModule.get(item.moduleKey);
-        if (!seen) {
-            seen = new Set();
-            seenByModule.set(item.moduleKey, seen);
-        }
-        if (seen.has(item.stat)) return true;
-        seen.add(item.stat);
-    }
-    return false;
+/**
+ * True if `assignment` would put the same stat on the same module twice, either
+ * against a real one that stays or against itself. A slot being rerolled loses
+ * its current stat, so that one doesn't count.
+ */
+function hasDuplicateStatPerModule(assignment, modulesByKey) {
+    return assignment.some((item) => {
+        const sameModule = assignment.filter((other) => other.moduleKey === item.moduleKey);
+        const keptSlots = modulesByKey.get(item.moduleKey).slots
+            .filter((slot) => !sameModule.some((other) => other.slotNumber === slot.slot));
+        return usedChronoFieldStats(keptSlots).has(item.stat)
+            || sameModule.some((other) => other !== item && other.stat === item.stat);
+    });
 }
 
 // Above this many simultaneously eligible slots, exhaustively trying every
@@ -130,7 +121,6 @@ function findCheapestAssignmentAndLevels(eligibleSlots, coreModules, assistEffic
 
     const choiceCount = CF_SUBSTAT_OPTION_LIST.length + 1; // +1 for "leave alone"
     const totalCombos = choiceCount ** slotCount;
-    const usedStatsByModule = buildUsedStatsByModule(coreModules);
     let best = null;
 
     for (let combo = 0; combo < totalCombos; combo += 1) {
@@ -148,7 +138,7 @@ function findCheapestAssignmentAndLevels(eligibleSlots, coreModules, assistEffic
             extra.set(slotOverrideKey(slot.moduleKey, slot.slotNumber), { stat: option.stat, value: option.value });
             assignment.push({ ...slot, stat: option.stat, rarity: option.rarity, value: option.value });
         }
-        if (hasDuplicateStatPerModule(assignment, usedStatsByModule)) continue; // can't roll the same substat twice on one module
+        if (hasDuplicateStatPerModule(assignment, coreModules)) continue; // can't roll the same substat twice on one module
 
         const overrides = mergeOverrides(fixedOverrides, extra);
         const loadoutsForSearch = loadouts.map((loadout) => ({
@@ -187,12 +177,11 @@ function findCheapestAssignmentAndLevels(eligibleSlots, coreModules, assistEffic
  */
 function greedyMaxAssignment(eligibleSlots, coreModules, assistEfficiency, loadouts, fixedOverrides, target) {
     const minLevels = { duration: 0, cooldown: 0, speed: 0 };
-    const usedStatsByModule = buildUsedStatsByModule(coreModules);
     const overrides = new Map();
     const assignment = [];
     let remaining = [...eligibleSlots];
 
-    const canTakeStat = (slot, stat) => !usedStatsByModule.get(slot.moduleKey)?.has(stat);
+    const canTakeStat = (slot, stat) => !hasDuplicateStatPerModule([...assignment, { ...slot, stat }], coreModules);
 
     while (remaining.length > 0) {
         const combined = mergeOverrides(fixedOverrides, overrides);
@@ -221,7 +210,6 @@ function greedyMaxAssignment(eligibleSlots, coreModules, assistEfficiency, loado
         const bestOption = CF_SUBSTAT_OPTIONS[stat][CF_SUBSTAT_OPTIONS[stat].length - 1];
         overrides.set(slotOverrideKey(slot.moduleKey, slot.slotNumber), { stat, value: bestOption.value });
         assignment.push({ ...slot, stat, rarity: bestOption.rarity, value: bestOption.value });
-        usedStatsByModule.get(slot.moduleKey)?.add(stat);
         remaining = remaining.filter((entry) => entry !== slot);
     }
 
@@ -324,6 +312,7 @@ function pruneRedundantAssignment(assignment, fixedOverrides, coreModules, assis
         changed = false;
         for (let i = 0; i < current.length; i += 1) {
             const candidate = current.filter((_, index) => index !== i);
+            if (hasDuplicateStatPerModule(candidate, coreModules)) continue; // the slot's old stat would return next to a planned one
             const overrides = mergeOverrides(fixedOverrides, new Map(
                 candidate.map((item) => [slotOverrideKey(item.moduleKey, item.slotNumber), { stat: item.stat, value: item.value }]),
             ));
