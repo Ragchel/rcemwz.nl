@@ -1,4 +1,4 @@
-const { decodeSaveFile } = require('thetowersdk/save-decoder');
+const { decodeSaveFile } = require('../../../shared/decode-save-file');
 const { extractSaveData } = require('./extract-save-data');
 const {
     computeEffectiveChronoField,
@@ -864,7 +864,7 @@ function initCalculator(root) {
         workspace.hidden = true;
 
         try {
-            const parsedRoot = await decodeSaveFile(await file.arrayBuffer());
+            const parsedRoot = decodeSaveFile(await file.arrayBuffer());
             const data = extractSaveData(parsedRoot);
 
             renderWorkspace(workspace, data);

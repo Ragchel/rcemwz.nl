@@ -1,4 +1,4 @@
-const { decodeSaveFile } = require('thetowersdk/save-decoder');
+const { decodeSaveFile } = require('../../../shared/decode-save-file');
 
 function initPlotter(){
   const C = {
@@ -510,7 +510,7 @@ function initPlotter(){
     statusEl.className = 'load-status';
     statusEl.textContent = 'Reading ' + file.name + '…';
     try {
-      saveRoot = await decodeSaveFile(await file.arrayBuffer());
+      saveRoot = decodeSaveFile(await file.arrayBuffer());
       if (!saveRoot || typeof saveRoot !== 'object') throw new Error('Decoded root was empty');
       statusEl.className = 'load-status ok';
       statusEl.textContent = 'Loaded ' + file.name + '.';
