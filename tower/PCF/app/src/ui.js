@@ -138,7 +138,7 @@ function sourceLineHtml(label, unit, terms, cap) {
         return ` ${term.value >= 0 ? '+' : '−'} ${magnitude} (${escapeHtml(term.text)})`;
     });
     const rawTotal = terms.reduce((sum, term) => sum + term.value, 0);
-    const cappedNote = cap != null && rawTotal > cap ? ` — capped at ${cap}${unit}` : '';
+    const cappedNote = cap != null && rawTotal > cap ? `, capped at ${cap}${unit}` : '';
     return `<li>${escapeHtml(label)}: ${pieces.join('')}${cappedNote}</li>`;
 }
 
@@ -234,8 +234,8 @@ function renderInvestmentTableHtml(data, plan, lead) {
     const rows = [
         ['Duration', levelCellHtml(data.levels.duration, plan?.levels?.duration, (lvl) => `Level ${lvl} (${levelValue('Duration', lvl)}s)`),
             durationLabMaxedAfter ? `<span class="cf-slot-before">${durationLabCell}</span><span class="cf-slot-after">Maxed (+30s)</span>` : durationLabCell],
-        ['Cooldown', levelCellHtml(data.levels.cooldown, plan?.levels?.cooldown, (lvl) => `Level ${lvl} (${levelValue('Cooldown', lvl)}s)`), '—'],
-        ['Speed reduction', levelCellHtml(data.levels.speed, plan?.levels?.speed, (lvl) => `Level ${lvl} (${levelValue('Speed', lvl)}%)`), '—'],
+        ['Cooldown', levelCellHtml(data.levels.cooldown, plan?.levels?.cooldown, (lvl) => `Level ${lvl} (${levelValue('Cooldown', lvl)}s)`), 'None'],
+        ['Speed reduction', levelCellHtml(data.levels.speed, plan?.levels?.speed, (lvl) => `Level ${lvl} (${levelValue('Speed', lvl)}%)`), 'None'],
         ['Assist Module Substats (Core)',
             levelCellHtml(data.assistCoreEfficiencyStoneLevel, plan?.assistEfficiencyLevel, (lvl) => `Level ${lvl} (+${lvl}%)`),
             levelCellHtml(data.assistCoreEfficiencyLabLevel, plan?.assistEfficiencyLabLevel, (lvl) => `Level ${lvl} (+${lvl}%)`)],
@@ -286,7 +286,7 @@ function planCostSummaryHtml(plan, data) {
     }
     if (pieces.length === 0) {
         return plan.assignment.length > 0
-            ? 'No stone or coin cost — just reroll the highlighted substat(s).'
+            ? 'No stone or coin cost, just reroll the highlighted substat(s).'
             : 'You already meet that target on both loadouts with permanent uptime.';
     }
     return `${pieces.join(' + ')} total.`;
@@ -322,7 +322,7 @@ function slotsHtml(module, lockOverrides, plannedForModule) {
         if (locked) classes.push('is-locked');
         if (planned) classes.push('is-planned');
 
-        const note = slot.note ? ` — ${escapeHtml(slot.note)}` : '';
+        const note = slot.note ? `: ${escapeHtml(slot.note)}` : '';
         const beforeLabel = slot.unlocked
             ? `${slot.rarity ? `${escapeHtml(slot.rarity)} ` : ''}${escapeHtml(slot.label)}${slot.displayValue ? ` ${escapeHtml(slot.displayValue)}` : ''}`
             : `Not yet unlocked${note}`;
@@ -773,7 +773,7 @@ function renderWorkspace(workspace, data) {
                 candidates.push({
                     plan: labPlan,
                     loadoutContexts,
-                    lead: !plan ? '<p>Not reachable by buying stone levels alone — raising the Assist Module Substats (Core) lab gets there instead:</p>' : '',
+                    lead: !plan ? '<p>Not reachable by buying stone levels alone. Raising the Assist Module Substats (Core) lab gets there instead:</p>' : '',
                 });
             }
 
@@ -790,7 +790,7 @@ function renderWorkspace(workspace, data) {
                         candidates.push({
                             plan: durationLabPlan,
                             loadoutContexts: maxedLoadoutContexts,
-                            lead: (!plan && !labPlan) ? '<p>Not reachable by buying stone levels alone — finishing the Chrono Field Duration lab gets there instead:</p>' : '',
+                            lead: (!plan && !labPlan) ? '<p>Not reachable by buying stone levels alone. Finishing the Chrono Field Duration lab gets there instead:</p>' : '',
                         });
                     }
                 }

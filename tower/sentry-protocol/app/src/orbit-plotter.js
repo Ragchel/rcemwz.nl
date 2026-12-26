@@ -968,7 +968,7 @@ function initPlotter(){
       const rarityName = MODULE_RARITY_NAMES[o.rarityEnum] ?? ('rarity ' + o.rarityEnum);
       const opt = document.createElement('option');
       opt.value = o.guid || '';
-      opt.textContent = label + ' — ' + rarityName;
+      opt.textContent = label + ', ' + rarityName;
       selectEl.appendChild(opt);
     });
   }
@@ -1002,11 +1002,11 @@ function initPlotter(){
 
     let banner = '';
     if (isSentryProtocol === true) {
-      banner = '<div class="mod-ok">This is the Sentry Protocol module — the mechanics in this tool are active for it.</div>';
+      banner = '<div class="mod-ok">This is the Sentry Protocol module: the mechanics in this tool are active for it.</div>';
     } else if (isSentryProtocol === false && !sentryProtocolInPlay) {
-      banner = '<div class="mod-warn">This is <strong>' + name + '</strong>, not Sentry Protocol — the orb-targeting mechanics this tool models are not active unless Sentry Protocol is equipped somewhere.</div>';
+      banner = '<div class="mod-warn">This is <strong>' + name + '</strong>, not Sentry Protocol. The orb-targeting mechanics this tool models are not active unless Sentry Protocol is equipped somewhere.</div>';
     } else if (isSentryProtocol == null && !sentryProtocolInPlay) {
-      banner = '<div class="mod-warn">Unrecognized module (infoIndex ' + item.infoIndex + ') — outside this tool\'s catalog (infoIndex 1–52), so this could be Sentry Protocol or could not be. Check the name in-game to be sure.</div>';
+      banner = '<div class="mod-warn">Unrecognized module (infoIndex ' + item.infoIndex + ') outside this tool\'s catalog (infoIndex 1–52). This could be Sentry Protocol or could not be. Check the name in-game to be sure.</div>';
     }
 
     const substatRows = item.effects.map((id, idx) => {
@@ -1392,7 +1392,7 @@ function initPlotter(){
 
     const wsAdjuster = $('wsAdjuster').checked;
     $('wsStep').disabled = !wsAdjuster;
-    $('wsLockNote').textContent = wsAdjuster ? '' : 'Locked at floor — no Workshop Orb Adjuster (Vault) owned.';
+    $('wsLockNote').textContent = wsAdjuster ? '' : 'Locked at floor: no Workshop Orb Adjuster (Vault) owned.';
 
     const wsStepVal = wsAdjuster ? parseInt($('wsStep').value, 10) : 0;
     const cardStepVal = parseInt($('cardStep').value, 10);

@@ -156,14 +156,14 @@ function readCoreAssistEfficiency(parsedRoot, warnings) {
         const labLevel = numberAt(parsedRoot?.[RESEARCH_LEVELS_KEY], ASSIST_CORE_SUBSTATS_LAB_INDEX) ?? 0;
 
         if (typeof stoneLevel !== 'number') {
-            warnings.push('Could not read assist-module efficiency from this save — assuming 0% for assist Core substats.');
+            warnings.push('Could not read assist-module efficiency from this save, assuming 0% for assist Core substats.');
             return fallback;
         }
 
         const fraction = Math.max(0, Math.min(1, assistEfficiency({ hasAssist: true, stoneLevel, labLevel })));
         return { fraction, stoneLevel, labLevel };
     } catch {
-        warnings.push('Could not read assist-module efficiency from this save — assuming 0% for assist Core substats.');
+        warnings.push('Could not read assist-module efficiency from this save, assuming 0% for assist Core substats.');
         return fallback;
     }
 }
@@ -189,7 +189,7 @@ function readDurationLabLevel(parsedRoot, warnings) {
         if (level == null) throw new Error('lab row not found');
         return level;
     } catch {
-        warnings.push('Could not read the Chrono Field Duration lab from this save — assuming level 0.');
+        warnings.push('Could not read the Chrono Field Duration lab from this save, assuming level 0.');
         return 0;
     }
 }
@@ -200,7 +200,7 @@ function readLabsCoinDiscountFraction(parsedRoot, warnings) {
         if (level == null) throw new Error('lab row not found');
         return level * LABS_COIN_DISCOUNT_PER_LEVEL;
     } catch {
-        warnings.push('Could not read the Labs Coin Discount lab from this save — assuming no discount.');
+        warnings.push('Could not read the Labs Coin Discount lab from this save, assuming no discount.');
         return 0;
     }
 }
@@ -211,7 +211,7 @@ function readLabsSpeedLabLevel(parsedRoot, warnings) {
         if (level == null) throw new Error('lab row not found');
         return level;
     } catch {
-        warnings.push('Could not read the Labs Speed lab from this save — assuming level 0.');
+        warnings.push('Could not read the Labs Speed lab from this save, assuming level 0.');
         return 0;
     }
 }
@@ -249,7 +249,7 @@ function readLabSpeedRelicPercent(parsedRoot, warnings) {
         }
         return computeLabSpeedRelicBonusPercent(tracked);
     } catch {
-        warnings.push('Could not read relic Lab Speed bonuses from this save — assuming 0%.');
+        warnings.push('Could not read relic Lab Speed bonuses from this save, assuming 0%.');
         return 0;
     }
 }
@@ -266,7 +266,7 @@ function readCoinsPerHour(parsedRoot, warnings) {
         if (rate == null) throw new Error('no qualifying battle history runs');
         return rate;
     } catch {
-        warnings.push('Could not read recent coins/hour from this save — the lab plan will skip the farming-time estimate.');
+        warnings.push('Could not read recent coins/hour from this save, the lab plan will skip the farming-time estimate.');
         return null;
     }
 }
