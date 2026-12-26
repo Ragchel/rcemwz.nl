@@ -92,7 +92,7 @@ test('missing save arrays keep safe defaults and produce warnings', () => {
     assert.deepEqual(data.levels, { duration: 0, speed: 0, cooldown: 0 });
     assert.equal(data.durationLabMaxed, false);
     assert.ok(data.warnings.some((warning) => warning.includes('stone levels')));
-    assert.ok(data.warnings.some((warning) => warning.includes('Duration lab')));
+    assert.equal(data.warnings.filter((warning) => warning.includes('Duration lab')).length, 1);
 });
 
 test('save decoder normalizes the official JSON export', () => {
@@ -124,7 +124,6 @@ function planFor(slots, eligibleSlotNumbers, target) {
         assistEfficiencyLabLevel: 0,
         loadouts: [{ primaryKey: 'core', assistKey: 'none', durationLabMaxed: true, runPerkActive: false, battleConditionActive: false }],
         eligibleSlots: eligibleSlotNumbers.map((slotNumber) => ({ moduleKey: 'core', slotNumber })),
-        fixedOverrides: new Map(),
         target,
     });
 }

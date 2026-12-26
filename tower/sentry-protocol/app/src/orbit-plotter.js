@@ -416,7 +416,6 @@ function initPlotter(){
   const WS_ORBS_IDX = WS_DEFENSE_ORDER.indexOf('Orbs');    // 9
   const WS_MINE_RADIUS_IDX = WS_DEFENSE_ORDER.indexOf('Land Mine Radius'); // 14
   const CARD_RANGE_ID = 4;    // Cards.CardID.Range, confirmed via save read
-  const CARD_EXTRAORB_ID = 16; // Cards.CardID.InnerOrb ("Extra Orb"), confirmed via dump.cs
   // Was read from the old TechTreeManager flat array (powerNodesLevel/Unlocked[41])
   // - wrong system. The real out-of-round formula (Main.GetOutOfRoundOrbCount,
   // decompiled directly) reads VaultManager.GetBenefit(vault, VaultID.OrbsCount)
@@ -474,7 +473,6 @@ function initPlotter(){
   }
   function toNumArr(raw){ return Array.isArray(raw) ? raw.map(v => coerceNum(v) ?? 0) : []; }
   function toBoolArr(raw){ return Array.isArray(raw) ? raw.map(v => typeof v==='boolean' ? v : coerceNum(v)===1) : []; }
-  function toStrArr(raw){ return Array.isArray(raw) ? raw.map(v => String(v ?? '').trim()).filter(Boolean) : []; }
 
   // .NET List<T> fields decode via the NRBF reader as {typeName, _items, _size,
   // _version} objects, not plain JS arrays (unlike C# T[] fields, which do

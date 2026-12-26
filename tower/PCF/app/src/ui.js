@@ -748,7 +748,6 @@ function renderWorkspace(workspace, data) {
                 assistEfficiencyLabLevel: data.assistCoreEfficiencyLabLevel,
                 loadouts: loadoutContexts,
                 eligibleSlots: collectEligibleSlots(modulesByKey, state, lockOverrides),
-                fixedOverrides: new Map(),
                 target,
             };
 
