@@ -8,7 +8,7 @@ const {
     levelValue,
 } = require('../src/chrono-field-math');
 const { extractSaveData } = require('../src/extract-save-data');
-const { findCheapestInvestment } = require('../src/planner');
+const { findCheapestInvestment, findCheapestPlan } = require('../src/planner');
 const { decodeSaveFile } = require('../../../shared/decode-save-file');
 
 const decodeText = (text) => decodeSaveFile(new TextEncoder().encode(text).buffer);
@@ -114,4 +114,39 @@ test('save decoder rejects files that are not a usable export', () => {
     assert.throws(() => decodeText('{"Inventory":[],"__proto__":{}}'), /Unsafe JSON save key/);
     assert.throws(() => decodeText('{"Inventory":[],"ModuleInventory":[]}'), /Conflicting JSON save fields/);
     assert.throws(() => decodeText(`{"Inventory":${'['.repeat(101)}${']'.repeat(101)}}`), /nesting exceeds/);
+});
+
+function planFor(slots, eligibleSlotNumbers, target) {
+    return findCheapestPlan({
+        currentLevels: { duration: 35, cooldown: 12, speed: 11 },
+        coreModules: [{ key: 'core', slots }],
+        assistEfficiencyStoneLevel: 0,
+        assistEfficiencyLabLevel: 0,
+        loadouts: [{ primaryKey: 'core', assistKey: 'none', durationLabMaxed: true, runPerkActive: false, battleConditionActive: false }],
+        eligibleSlots: eligibleSlotNumbers.map((slotNumber) => ({ moduleKey: 'core', slotNumber })),
+        fixedOverrides: new Map(),
+        target,
+    });
+}
+
+const speedSlot = (slot) => ({ slot, unlocked: true, isChronoField: true, label: 'Chrono Field - Speed Reduction', displayValue: '+3%' });
+const junkSlot = (slot) => ({ slot, unlocked: true, isChronoField: false, label: 'Health', displayValue: '+1x' });
+
+test('planner may reroll a slot into a better version of the stat it already has', () => {
+    const plan = planFor([speedSlot(1)], [1], 80);
+
+    assert.equal(plan.additionalCost, 0);
+    assert.deepEqual(plan.assignment.map((item) => [item.slotNumber, item.stat]), [[1, 'speedReduction']]);
+});
+
+test('planner never leaves the same stat on a module twice', () => {
+    // Slot 1 stays: slot 2 may not become a second Speed Reduction.
+    assert.equal(planFor([speedSlot(1), junkSlot(2)], [2], 80)?.assignment.length ?? 0, 0);
+
+    // Six changeable slots take the greedy path, which drops picks it does not need.
+    const slots = [speedSlot(1), ...[2, 3, 4, 5, 6].map(junkSlot)];
+    const plan = planFor(slots, [1, 2, 3, 4, 5, 6], 80);
+    const replaced = new Set(plan.assignment.map((item) => item.slotNumber));
+    const speedCount = plan.assignment.filter((item) => item.stat === 'speedReduction').length + (replaced.has(1) ? 0 : 1);
+    assert.equal(speedCount, 1);
 });
