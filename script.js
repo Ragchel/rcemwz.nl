@@ -131,7 +131,7 @@ if (binder) {
         return [currentSpread * 2, (currentSpread * 2) + 1];
     };
 
-    const renderSpread = () => {
+    const renderSpread = (targetSide = 0) => {
         const [leftSide, rightSide] = getVisibleSides();
         const visibleSides = [leftSide, rightSide].filter(Boolean);
         const firstCard = ((Math.min(...visibleSides) - 1) * cardsPerSide) + 1;
@@ -145,10 +145,11 @@ if (binder) {
         position.textContent = `Pockets ${firstCard}–${lastCard} · Spread ${currentSpread + 1} of ${finalSpread + 1}`;
         previousButton.disabled = currentSpread === 0;
         nextButton.disabled = currentSpread === finalSpread;
-        viewport.scrollLeft = 0;
+        // Phones show one page at a time; odd-numbered pages are on the right.
+        viewport.scrollLeft = targetSide % 2 ? viewport.scrollWidth : 0;
     };
 
-    const goToSpread = (newSpread, direction) => {
+    const goToSpread = (newSpread, direction, targetSide) => {
         const boundedSpread = Math.max(0, Math.min(finalSpread, newSpread));
         if (boundedSpread === currentSpread || isTurning) return;
 
@@ -157,7 +158,7 @@ if (binder) {
 
         window.setTimeout(() => {
             currentSpread = boundedSpread;
-            renderSpread();
+            renderSpread(targetSide);
             book.classList.remove('is-turning-back', 'is-turning-forward');
             isTurning = false;
         }, 160);
@@ -184,7 +185,8 @@ if (binder) {
 
         const side = Math.ceil(pocket / cardsPerSide);
         const spread = side === 1 ? 0 : Math.ceil((side - 1) / 2);
-        goToSpread(spread, spread < currentSpread ? 'back' : 'forward');
+        if (spread === currentSpread) renderSpread(side);
+        else goToSpread(spread, spread < currentSpread ? 'back' : 'forward', side);
     });
 
     closeDialogButton?.addEventListener('click', () => dialog.close());
