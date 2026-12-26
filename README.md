@@ -70,5 +70,5 @@ npm ci
 npm run build
 ```
 
-`npm test` in `tower/PCF/app/` also covers the shared export reader,
-`tower/shared/decode-save-file.js`.
+Both apps have tests: run `npm test`. The ones in `tower/PCF/app/` also cover the
+shared export reader, `tower/shared/decode-save-file.js`.
