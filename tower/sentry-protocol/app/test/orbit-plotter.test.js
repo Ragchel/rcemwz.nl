@@ -120,3 +120,16 @@ test('text from the export never becomes HTML', async () => {
         assert.doesNotMatch($(id).innerHTML, /<img/);
     }
 });
+
+test('assist modules count at the efficiency in the export', async () => {
+    const researchLevel = Array(240).fill(0);
+    researchLevel[231] = 9;
+    const $ = await openExport(makeExport({
+        researchLevel,
+        assistModuleSlots: [{ type: 1, unlocked: true, substatEfficiencyLevel: 40, equippedModule: armorModule('assist', 50, [120, 143]) }],
+    }));
+
+    assert.equal($('assistArmorOrbsEff').value, '50');
+    assert.equal($('wsOrbTotal').textContent, '4 orbs');
+    assert.equal($('modMineRadius').value, '0.50');
+});
