@@ -73,7 +73,6 @@ function makeExport(changes = {}) {
             { presetName: 'Farm', workshopIndex: 0, cardsIndex: 0, modulesIndex: 0 },
             { presetName: 'Tournament', workshopIndex: 1, cardsIndex: 0, modulesIndex: 0 },
         ],
-        currentGlobalPreset: 1,
         moduleEquipped: [],
         assistModuleSlots: [],
         inventory: [],
@@ -98,4 +97,16 @@ test('workshop, module and vault orbs add up', async () => {
     assert.equal($('primaryArmorOrbs').checked, true);
     assert.equal($('vaultOrbNode').checked, true);
     assert.equal($('wsOrbTotal').textContent, '6 orbs');
+});
+
+test('the live setup wins over the renamed global presets', async () => {
+    const $ = await openExport(makeExport({
+        globalPresets: [
+            { presetName: 'Farm', workshopIndex: 0, cardsIndex: 0, modulesIndex: 0 },
+            { presetName: 'Preset 2', workshopIndex: 1, cardsIndex: 0, modulesIndex: 0 },
+        ],
+    }));
+
+    assert.equal($('presetSelect').value, 'custom');
+    assert.equal($('wsLevel').value, '60');
 });

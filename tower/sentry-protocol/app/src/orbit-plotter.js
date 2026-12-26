@@ -547,10 +547,8 @@ function initPlotter(){
       sel.appendChild(opt);
     });
     sel.disabled = false;
-    const current = coerceNum(saveRoot.currentGlobalPreset) ?? 0;
-    const initial = globalPresetChoices.find(choice => choice.index === current) || globalPresetChoices[0];
-    sel.value = initial.index;
-    applyGlobalPreset(initial.index);
+    syncGlobalPresetSelect();
+    applyPresets();
   }
 
   function fillPresetSelect(sel, names, fallbackLabel, current){
