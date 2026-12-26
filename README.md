@@ -58,3 +58,17 @@ is needed. See `pokemon/binder/images/README.md` for the pocket order.
 
 Projects are grouped under `/pokemon/` and `/tower/`. The `/projects/` folder
 contains only the project overview.
+
+### Rebuild the tower tools
+
+`tower/PCF/app/` and `tower/sentry-protocol/app/` each have their own `package.json`.
+After changing anything in `src/` or `tower/shared/`, run this in the affected app
+(both apps for `tower/shared/`), then raise the `?v=` number in that tool's `index.html`:
+
+```sh
+npm ci
+npm run build
+```
+
+`npm test` in `tower/PCF/app/` also covers the shared export reader,
+`tower/shared/decode-save-file.js`.

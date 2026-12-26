@@ -9,6 +9,9 @@ const {
 } = require('../src/chrono-field-math');
 const { extractSaveData } = require('../src/extract-save-data');
 const { findCheapestInvestment } = require('../src/planner');
+const { decodeSaveFile } = require('../../../shared/decode-save-file');
+
+const decodeText = (text) => decodeSaveFile(new TextEncoder().encode(text).buffer);
 
 test('stone table lookups clamp levels and precompute cumulative costs', () => {
     assert.equal(levelValue('Duration', 0), 5);
@@ -90,4 +93,25 @@ test('missing save arrays keep safe defaults and produce warnings', () => {
     assert.equal(data.durationLabMaxed, false);
     assert.ok(data.warnings.some((warning) => warning.includes('stone levels')));
     assert.ok(data.warnings.some((warning) => warning.includes('Duration lab')));
+});
+
+test('save decoder normalizes the official JSON export', () => {
+    const root = decodeText('\ufeff {"VersionNumber":1,"ResearchLevel":[1,2],"ModuleInventory":[{"Id":3}],"Extra":null}');
+
+    assert.deepEqual(root, { versionNumber: 1, researchLevel: [1, 2], inventory: [{ id: 3 }], extra: null });
+});
+
+test('save decoder rejects files that are not a usable export', () => {
+    assert.throws(() => decodeText(''), /External Tools Export/);
+    assert.throws(() => decodeText('TDS1binary'), /External Tools Export/);
+    assert.throws(() => decodeText('{"ResearchLevel":'), SyntaxError);
+    assert.throws(() => decodeText('[]'), /does not contain The Tower save data/);
+    assert.throws(() => decodeText('{"Other":1}'), /does not contain The Tower save data/);
+    assert.throws(() => decodeText('{"ResearchLevel":[1,"2"]}'), /save fields: researchLevel/);
+    assert.throws(() => decodeText('{"ResearchLevel":[1e999]}'), /save fields: researchLevel/);
+    assert.throws(() => decodeText('{"Inventory":null}'), /save fields: inventory/);
+    assert.throws(() => decodeText('{"Inventory":[],"VersionNumber":"1"}'), /save fields: versionNumber/);
+    assert.throws(() => decodeText('{"Inventory":[],"__proto__":{}}'), /Unsafe JSON save key/);
+    assert.throws(() => decodeText('{"Inventory":[],"ModuleInventory":[]}'), /Conflicting JSON save fields/);
+    assert.throws(() => decodeText(`{"Inventory":${'['.repeat(101)}${']'.repeat(101)}}`), /nesting exceeds/);
 });
