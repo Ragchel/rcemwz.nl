@@ -2317,10 +2317,6 @@ code {
     font-size: 0.72rem;
 }
 
-#calculator .substat-row.locked {
-    opacity: 0.5;
-}
-
 #calculator .substat-row .orbflag {
     padding: 0.1rem 0.4rem;
     color: var(--green-dark);
