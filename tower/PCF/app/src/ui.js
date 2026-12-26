@@ -64,9 +64,14 @@ function escapeHtml(text) {
     })[char]);
 }
 
+/** Module keys are positions in the save, so remembered marks use the module's own id to stay with it. */
+function lockKey(module, slotNumber) {
+    return slotOverrideKey(module.guid || module.key, slotNumber);
+}
+
 /** Whether a slot reads as locked: the save's own state, unless the player has toggled it here. */
 function isSlotLocked(module, slot, lockOverrides) {
-    const key = slotOverrideKey(module.key, slot.slot);
+    const key = lockKey(module, slot.slot);
     return lockOverrides.has(key) ? lockOverrides.get(key) : slot.locked;
 }
 
@@ -629,7 +634,7 @@ function renderWorkspace(workspace, data) {
         const button = event.target.closest('[data-cf-slot-toggle]');
         if (!button) return;
 
-        const overrideKey = slotOverrideKey(button.dataset.moduleKey, Number(button.dataset.slot));
+        const overrideKey = lockKey(modulesByKey.get(button.dataset.moduleKey), Number(button.dataset.slot));
         const currentlyLocked = button.getAttribute('aria-pressed') === 'true';
         lockOverrides.set(overrideKey, !currentlyLocked);
         renderAllModuleSlots();

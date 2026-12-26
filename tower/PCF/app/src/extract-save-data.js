@@ -100,6 +100,7 @@ function collectCoreModules(modulesExtract, warnings) {
         const slots = decodeSlots(item.effects, item.effectLocked);
         owned.push({
             key: `equipped:${item.slotKey}`,
+            guid: item.guid,
             label: friendlyModuleLabel(item.rarityLabel, item.mappedName, `equipped, ${item.role === 'primary' ? 'Primary' : 'Assist'}`, item.level),
             role: item.role,
             level: item.level,
@@ -112,6 +113,7 @@ function collectCoreModules(modulesExtract, warnings) {
         const slots = decodeSlots(item.effects, item.effectLocked);
         owned.push({
             key: `inventory:${item.recordIndex ?? index}`,
+            guid: item.guid,
             label: friendlyModuleLabel(item.rarityLabel, item.mappedName, 'inventory', item.level),
             role: null,
             level: item.level,

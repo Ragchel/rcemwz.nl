@@ -150,3 +150,13 @@ test('planner never leaves the same stat on a module twice', () => {
     const speedCount = plan.assignment.filter((item) => item.stat === 'speedReduction').length + (replaced.has(1) ? 0 : 1);
     assert.equal(speedCount, 1);
 });
+
+test('core modules carry their own id, so slot marks follow the module', () => {
+    const module = (guid) => ({ guid, infoIndex: 31, level: 100, currentRarity: 6, effects: [200], effectLocked: [true] });
+    const { coreModules } = extractSaveData({
+        moduleEquipped: [null, null, null, module('worn')],
+        inventory: [module('spare')],
+    });
+
+    assert.deepEqual(coreModules.map((item) => item.guid), ['worn', 'spare']);
+});
