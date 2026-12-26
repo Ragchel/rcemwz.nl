@@ -54,7 +54,7 @@ async function openExport(save) {
 
 const workshopRow = (stats) => Array.from({ length: 17 }, (_, index) => stats[index] ?? 0);
 const armorModule = (guid, infoIndex, effects = []) => ({
-    guid, infoIndex, level: 100, currentRarity: 6, effects, effectLocked: effects.map(() => true),
+    guid, infoIndex, level: 100, currentRarity: 6, effects, effectLocked: effects.map(() => false),
 });
 
 /* Made-up export: two workshop presets, with the second one in use. */

@@ -474,7 +474,6 @@ function initPlotter(){
     return Number.isFinite(n) ? n : null;
   }
   function toNumArr(raw){ return Array.isArray(raw) ? raw.map(v => coerceNum(v) ?? 0) : []; }
-  function toBoolArr(raw){ return Array.isArray(raw) ? raw.map(v => typeof v==='boolean' ? v : coerceNum(v)===1) : []; }
 
   // .NET List<T> fields decode via the NRBF reader as {typeName, _items, _size,
   // _version} objects, not plain JS arrays (unlike C# T[] fields, which do
@@ -771,15 +770,14 @@ function initPlotter(){
   function readModuleItem(raw){
     if (!raw || typeof raw !== 'object') return null;
     const effects = toNumArr(raw.effects);
-    const effectLocked = toBoolArr(raw.effectLocked);
     if (coerceNum(raw.infoIndex) == null && effects.every(e => e === 0)) return null; // empty slot
     return {
       infoIndex: coerceNum(raw.infoIndex),
       level: coerceNum(raw.level),
       rarityEnum: coerceNum(raw.currentRarity),
       effects,
-      effectLocked,
-      unlockedCount: effectLocked.filter(Boolean).length,
+      // `effectLocked` only marks substats kept during rerolls; an empty slot has id 0.
+      unlockedCount: effects.filter(Boolean).length,
       guid: raw.guid,
     };
   }
@@ -998,15 +996,14 @@ function initPlotter(){
       banner = '<div class="mod-warn">Unrecognized module (infoIndex ' + item.infoIndex + ') outside this tool\'s catalog (infoIndex 1–52). This could be Sentry Protocol or could not be. Check the name in-game to be sure.</div>';
     }
 
-    const substatRows = item.effects.map((id, idx) => {
+    const substatRows = item.effects.map(id => {
       if (!id) return '';
-      const unlocked = item.effectLocked[idx];
       const detail = SUBSTAT_DETAILS[id];
       const label = detail ? detail[0] : ('Unresolved substat (id ' + id + ')');
       const rarity = detail ? detail[1] : '?';
       const value = detail ? detail[2] : '';
       const isOrbs = label === 'Orbs';
-      return '<div class="substat-row' + (unlocked ? '' : ' locked') + '">' +
+      return '<div class="substat-row">' +
         '<span>' + label + (isOrbs ? ' <span class="orbflag">Orbs</span>' : '') + '</span>' +
         '<span class="lockflag">' + rarity + (value ? ' · ' + value : '') + '</span>' +
         '</div>';
@@ -1034,7 +1031,7 @@ function initPlotter(){
 
   function hasOrbsSubstat(item){
     if (!item) return false;
-    return item.effects.some((id, idx) => id === 120 && item.effectLocked[idx]);
+    return item.effects.includes(120);
   }
 
   // Sums an unlocked substat's numeric value (by label) over an equipped
@@ -1043,8 +1040,8 @@ function initPlotter(){
     let total = 0;
     [[modules.Primary, 1], [modules.Assist, assistShare]].forEach(([item, share]) => {
       if (!item) return;
-      item.effects.forEach((id, idx) => {
-        if (!id || !item.effectLocked[idx]) return;
+      item.effects.forEach(id => {
+        if (!id) return;
         const detail = SUBSTAT_DETAILS[id];
         if (detail && detail[0] === label) {
           const v = parseFloat(detail[2]);
