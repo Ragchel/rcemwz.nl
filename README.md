@@ -16,7 +16,6 @@ Then open `http://localhost:8000`.
 
 ## Add images
 
-The page works without images and keeps setup instructions as hidden HTML comments.
 Shared, non-project images belong in `assets/images/`.
 
 Each project's page and images are kept together so removing its directory also
@@ -25,8 +24,8 @@ removes its content. Add the project preview images at:
 - `tower/PCF/images/preview.svg`
 - `tower/sentry-protocol/images/preview.svg`
 
-Other formats and filenames work too: update every matching `data-image` value.
-Update `data-alt` at the same time so the image is described clearly.
+Other formats and filenames work too: update every matching `<img>` `src`.
+Update its `alt` at the same time so the image is described clearly.
 Images are cropped with `object-fit: cover`; landscape images work best for project
 slots. The binder and Nuzlocke previews are drawn with CSS and need no image.
 

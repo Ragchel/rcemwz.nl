@@ -28,18 +28,6 @@ if (menuButton && navigation) {
     });
 }
 
-document.querySelectorAll('[data-image]').forEach((slot) => {
-    const image = new Image();
-
-    image.alt = slot.dataset.alt || '';
-    image.decoding = 'async';
-    image.addEventListener('load', () => {
-        slot.classList.add('has-image');
-        slot.append(image);
-    });
-    image.src = slot.dataset.image;
-});
-
 const binder = document.querySelector('[data-binder]');
 
 if (binder) {
