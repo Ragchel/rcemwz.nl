@@ -110,3 +110,13 @@ test('the live setup wins over the renamed global presets', async () => {
     assert.equal($('presetSelect').value, 'custom');
     assert.equal($('wsLevel').value, '60');
 });
+
+test('text from the export never becomes HTML', async () => {
+    const guid = '"><img src=x onerror=alert(1)>';
+    const $ = await openExport(makeExport({ moduleEquipped: [null, armorModule(guid, 50)] }));
+
+    assert.equal($('modulePrimarySelect').options[0].value, guid);
+    for (const id of ['modulePrimarySelect', 'moduleAssistSelect', 'modDetailPrimary', 'modDetailAssist']) {
+        assert.doesNotMatch($(id).innerHTML, /<img/);
+    }
+});
