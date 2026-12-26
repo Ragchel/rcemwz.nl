@@ -637,11 +637,14 @@ function renderWorkspace(workspace, data) {
         const overrideKey = lockKey(modulesByKey.get(button.dataset.moduleKey), Number(button.dataset.slot));
         const currentlyLocked = button.getAttribute('aria-pressed') === 'true';
         lockOverrides.set(overrideKey, !currentlyLocked);
+        const panel = button.closest('[data-cf-primary-slots], [data-cf-assist-slots]');
         renderAllModuleSlots();
         persist();
         // Locking/unlocking a slot changes which slots the planner is even
         // allowed to use, so a standing plan needs a fresh search too.
         if (lastResult) runPlanner();
+        // The redraw replaced the button that was pressed.
+        panel.querySelector(`[data-slot="${button.dataset.slot}"]`).focus();
     });
 
     workspace.querySelector('[data-cf-run-perk]').addEventListener('change', (event) => {

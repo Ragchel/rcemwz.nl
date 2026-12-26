@@ -137,10 +137,12 @@ if (binder) {
         const firstCard = ((Math.min(...visibleSides) - 1) * cardsPerSide) + 1;
         const lastCard = Math.min(Math.max(...visibleSides) * cardsPerSide, totalCards);
 
+        const hadFocus = book.contains(document.activeElement);
         book.replaceChildren(
             makePage(leftSide, 'left'),
             makePage(rightSide, 'right')
         );
+        if (hadFocus) viewport.focus({ preventScroll: true });
 
         position.textContent = `Pockets ${firstCard}–${lastCard} · Spread ${currentSpread + 1} of ${finalSpread + 1}`;
         previousButton.disabled = currentSpread === 0;
