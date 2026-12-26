@@ -624,7 +624,8 @@ function renderWorkspace(workspace, data) {
     }
     refreshWorkspace();
 
-    workspace.addEventListener('click', (event) => {
+    // On the redrawn cards, not `workspace`: that element outlives this file and would keep old listeners.
+    workspace.querySelector('.cf-loadouts').addEventListener('click', (event) => {
         const button = event.target.closest('[data-cf-slot-toggle]');
         if (!button) return;
 
