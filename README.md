@@ -17,23 +17,18 @@ Then open `http://localhost:8000`.
 ## Add images
 
 The page works without images and keeps setup instructions as hidden HTML comments.
-Shared, non-project images belong in `assets/images/`. The homepage currently
-expects the about image at:
-
-- `about.webp`
+Shared, non-project images belong in `assets/images/`.
 
 Each project's page and images are kept together so removing its directory also
 removes its content. Add the project preview images at:
 
-- `pokemon/binder/images/preview.webp`
 - `tower/PCF/images/preview.svg`
-- `pokemon/nuzlocke/images/preview.webp`
 - `tower/sentry-protocol/images/preview.svg`
 
 Other formats and filenames work too: update every matching `data-image` value.
 Update `data-alt` at the same time so the image is described clearly.
 Images are cropped with `object-fit: cover`; landscape images work best for project
-slots, while a portrait or square image suits the about section.
+slots. The binder and Nuzlocke previews are drawn with CSS and need no image.
 
 ## Edit projects
 
