@@ -35,27 +35,30 @@ function findCheapestInvestment(currentLevels, loadouts, targetSlowPercent) {
     let best = null;
 
     for (let speed = currentLevels.speed; speed <= maxLevel('Speed'); speed += 1) {
+        // Only the Speed level moves speed reduction, so a miss here is a miss at every duration and cooldown.
+        const reachesTarget = loadouts.every((loadout) => (
+            computeEffectiveChronoField({ ...loadout, levels: { ...currentLevels, speed } }).speedReductionEff >= targetSlowPercent
+        ));
+        if (!reachesTarget) continue;
+
         for (let cooldown = currentLevels.cooldown; cooldown <= maxLevel('Cooldown'); cooldown += 1) {
             for (let duration = currentLevels.duration; duration <= maxLevel('Duration'); duration += 1) {
                 const levels = { duration, cooldown, speed };
+                const additionalCost = cumulativeCost('Duration', duration)
+                    + cumulativeCost('Cooldown', cooldown)
+                    + cumulativeCost('Speed', speed)
+                    - currentCost;
+                if (best && additionalCost >= best.additionalCost) break; // more duration only costs more
+
                 // `levels` must come after the spread — `loadout` carries its own
                 // (current, unmodified) `levels` field that would otherwise win.
                 const results = loadouts.map((loadout) => computeEffectiveChronoField({ ...loadout, levels }));
 
-                const allPermanent = results.every((result) => result.permanent);
-                const allAtTarget = results.every((result) => result.speedReductionEff >= targetSlowPercent);
-                if (!allPermanent || !allAtTarget) continue;
+                if (!results.every((result) => result.permanent)) continue;
 
-                const cost = cumulativeCost('Duration', duration)
-                    + cumulativeCost('Cooldown', cooldown)
-                    + cumulativeCost('Speed', speed);
-                const additionalCost = cost - currentCost;
+                best = { levels, additionalCost, results };
 
-                if (!best || additionalCost < best.additionalCost) {
-                    best = { levels, additionalCost, results };
-                }
-
-                // Duration only needs to grow until pCF/target is met; once found,
+                // Duration only needs to grow until pCF is met; once found,
                 // higher duration only costs more for this (cooldown, speed) pair.
                 break;
             }
