@@ -100,8 +100,6 @@ const CUMULATIVE_COSTS_BY_NAME = Object.fromEntries(CF_STATS.map((stat) => {
 }));
 
 // Duration/Speed/Cooldown are permanent, one-way UW stone investments.
-const LEVEL_STAT_KEYS = ['Duration', 'Speed', 'Cooldown'];
-
 /**
  * Core-module substat rarity values, from the session handoff doc (verified
  * against the game's compiled code) — not from thetowersdk's own static
@@ -278,7 +276,6 @@ function computeEffectiveChronoField({ levels, substats, durationLabMaxed, runPe
 }
 
 module.exports = {
-    LEVEL_STAT_KEYS,
     CF_SUBSTAT_OPTIONS,
     CF_SUBSTAT_OPTION_LIST,
     RARITY_TIER,

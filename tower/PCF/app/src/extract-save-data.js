@@ -194,17 +194,6 @@ function readDurationLabLevel(parsedRoot, warnings) {
     }
 }
 
-function readDurationLabMaxed(parsedRoot, warnings) {
-    try {
-        const level = numberAt(parsedRoot?.[RESEARCH_LEVELS_KEY], CHRONO_FIELD_DURATION_LAB_INDEX);
-        if (level == null) throw new Error('lab row not found');
-        return level >= CHRONO_FIELD_DURATION_LAB_MAX;
-    } catch {
-        warnings.push('Could not read the Chrono Field Duration lab from this save — assuming it is not maxed.');
-        return false;
-    }
-}
-
 function readLabsCoinDiscountFraction(parsedRoot, warnings) {
     try {
         const level = numberAt(parsedRoot?.[RESEARCH_LEVELS_KEY], LABS_COIN_DISCOUNT_LAB_INDEX);
@@ -283,7 +272,7 @@ function readCoinsPerHour(parsedRoot, warnings) {
 }
 
 /**
- * Reads everything the calculator needs from a decoded playerInfo.dat root.
+ * Reads everything the calculator needs from a decoded tool_export.json root.
  * Best-effort: any field that can't be located degrades to a safe default
  * plus a human-readable warning, instead of throwing.
  */
@@ -294,12 +283,13 @@ function extractSaveData(parsedRoot) {
 
     const stones = typeof parsedRoot?.stones === 'number' ? parsedRoot.stones : null;
     const assistCoreEfficiencyInfo = readCoreAssistEfficiency(parsedRoot, warnings);
+    const durationLabLevel = readDurationLabLevel(parsedRoot, warnings);
 
     return {
         stones,
         levels: readChronoFieldLevels(parsedRoot, warnings),
-        durationLabMaxed: readDurationLabMaxed(parsedRoot, warnings),
-        durationLabLevel: readDurationLabLevel(parsedRoot, warnings),
+        durationLabMaxed: durationLabLevel >= CHRONO_FIELD_DURATION_LAB_MAX,
+        durationLabLevel,
         labsCoinDiscountFraction: readLabsCoinDiscountFraction(parsedRoot, warnings),
         labsSpeedLabLevel: readLabsSpeedLabLevel(parsedRoot, warnings),
         labSpeedRelicPercent: readLabSpeedRelicPercent(parsedRoot, warnings),

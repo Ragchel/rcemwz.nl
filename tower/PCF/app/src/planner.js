@@ -68,12 +68,6 @@ function findCheapestInvestment(currentLevels, loadouts, targetSlowPercent) {
     return best;
 }
 
-function mergeOverrides(base, extra) {
-    const merged = new Map(base);
-    for (const [key, value] of extra) merged.set(key, value);
-    return merged;
-}
-
 function evaluateLoadouts(loadouts, coreModules, assistEfficiency, overrides, levels) {
     return loadouts.map((loadout) => {
         const substats = computeLoadoutSubstats(coreModules, loadout.primaryKey, loadout.assistKey, assistEfficiency, overrides);
@@ -118,7 +112,7 @@ const MAX_EXHAUSTIVE_SLOTS_DURING_EFFICIENCY_SWEEP = 2;
  * are too many slots to search exhaustively or nothing reaches the target
  * even at max levels with every slot used.
  */
-function findCheapestAssignmentAndLevels(eligibleSlots, coreModules, assistEfficiency, loadouts, fixedOverrides, currentLevels, target, maxExhaustiveSlots) {
+function findCheapestAssignmentAndLevels(eligibleSlots, coreModules, assistEfficiency, loadouts, currentLevels, target, maxExhaustiveSlots) {
     const slotCount = eligibleSlots.length;
     if (slotCount > maxExhaustiveSlots) return null;
 
@@ -128,7 +122,7 @@ function findCheapestAssignmentAndLevels(eligibleSlots, coreModules, assistEffic
 
     for (let combo = 0; combo < totalCombos; combo += 1) {
         let remainder = combo;
-        const extra = new Map();
+        const overrides = new Map();
         const assignment = [];
 
         for (let i = 0; i < slotCount; i += 1) {
@@ -138,12 +132,11 @@ function findCheapestAssignmentAndLevels(eligibleSlots, coreModules, assistEffic
 
             const option = CF_SUBSTAT_OPTION_LIST[choice - 1];
             const slot = eligibleSlots[i];
-            extra.set(slotOverrideKey(slot.moduleKey, slot.slotNumber), { stat: option.stat, value: option.value });
+            overrides.set(slotOverrideKey(slot.moduleKey, slot.slotNumber), { stat: option.stat, value: option.value });
             assignment.push({ ...slot, stat: option.stat, rarity: option.rarity, value: option.value });
         }
         if (hasDuplicateStatPerModule(assignment, coreModules)) continue; // can't roll the same substat twice on one module
 
-        const overrides = mergeOverrides(fixedOverrides, extra);
         const loadoutsForSearch = loadouts.map((loadout) => ({
             substats: computeLoadoutSubstats(coreModules, loadout.primaryKey, loadout.assistKey, assistEfficiency, overrides),
             durationLabMaxed: loadout.durationLabMaxed,
@@ -178,7 +171,7 @@ function findCheapestAssignmentAndLevels(eligibleSlots, coreModules, assistEffic
  * for that), but a fast, reasonable fallback when there are too many
  * eligible slots to search exhaustively.
  */
-function greedyMaxAssignment(eligibleSlots, coreModules, assistEfficiency, loadouts, fixedOverrides, target) {
+function greedyMaxAssignment(eligibleSlots, coreModules, assistEfficiency, loadouts, target) {
     const minLevels = { duration: 0, cooldown: 0, speed: 0 };
     const overrides = new Map();
     const assignment = [];
@@ -187,8 +180,7 @@ function greedyMaxAssignment(eligibleSlots, coreModules, assistEfficiency, loado
     const canTakeStat = (slot, stat) => !hasDuplicateStatPerModule([...assignment, { ...slot, stat }], coreModules);
 
     while (remaining.length > 0) {
-        const combined = mergeOverrides(fixedOverrides, overrides);
-        const results = evaluateLoadouts(loadouts, coreModules, assistEfficiency, combined, minLevels);
+        const results = evaluateLoadouts(loadouts, coreModules, assistEfficiency, overrides, minLevels);
 
         const speedStillHelps = results.some((result) => result.speedReductionEff < target);
         const marginStillHelps = results.some((result) => !result.permanent);
@@ -223,18 +215,16 @@ function greedyMaxAssignment(eligibleSlots, coreModules, assistEfficiency, loado
  * The full plan: which (if any) not-yet-decided substat slots to fill, and
  * which (if any) additional stone levels to buy, to reach `target` on every
  * loadout while keeping permanent uptime, at one fixed assist-efficiency
- * fraction. `fixedOverrides` are the player's own manual picks (from the
- * "plan a reroll" selects) — treated as already decided; only
- * `eligibleSlots` without one of those are up for the planner to suggest.
+ * fraction. Only `eligibleSlots` are up for the planner to suggest.
  * Returns null if the target is unreachable even after using every eligible
  * slot at its best rarity and maxing every stone level.
  */
-function findCheapestPlanAtEfficiency({ currentLevels, coreModules, assistEfficiency, loadouts, eligibleSlots, fixedOverrides, target, maxExhaustiveSlots }) {
+function findCheapestPlanAtEfficiency({ currentLevels, coreModules, assistEfficiency, loadouts, eligibleSlots, target, maxExhaustiveSlots }) {
     const modulesByKey = new Map(coreModules.map((module) => [module.key, module]));
 
     if (eligibleSlots.length <= maxExhaustiveSlots) {
         const found = findCheapestAssignmentAndLevels(
-            eligibleSlots, modulesByKey, assistEfficiency, loadouts, fixedOverrides, currentLevels, target, maxExhaustiveSlots,
+            eligibleSlots, modulesByKey, assistEfficiency, loadouts, currentLevels, target, maxExhaustiveSlots,
         );
         if (!found) return null;
 
@@ -253,11 +243,10 @@ function findCheapestPlanAtEfficiency({ currentLevels, coreModules, assistEffici
     // greedy substat pick (not necessarily the cheapest) and search levels
     // on top of it.
     const { overrides: greedyOverrides, assignment: greedyAssignment } = greedyMaxAssignment(
-        eligibleSlots, modulesByKey, assistEfficiency, loadouts, fixedOverrides, target,
+        eligibleSlots, modulesByKey, assistEfficiency, loadouts, target,
     );
-    const combinedOverrides = mergeOverrides(fixedOverrides, greedyOverrides);
     const loadoutsForLevelSearch = loadouts.map((loadout) => ({
-        substats: computeLoadoutSubstats(modulesByKey, loadout.primaryKey, loadout.assistKey, assistEfficiency, combinedOverrides),
+        substats: computeLoadoutSubstats(modulesByKey, loadout.primaryKey, loadout.assistKey, assistEfficiency, greedyOverrides),
         durationLabMaxed: loadout.durationLabMaxed,
         runPerkActive: loadout.runPerkActive,
         battleConditionActive: loadout.battleConditionActive,
@@ -273,11 +262,11 @@ function findCheapestPlanAtEfficiency({ currentLevels, coreModules, assistEffici
     // ever needed). Drop any substat that doesn't actually raise the cost
     // once removed, so the plan doesn't suggest rerolling for nothing.
     const { assignment, cost } = pruneRedundantAssignment(
-        greedyAssignment, fixedOverrides, modulesByKey, assistEfficiency, loadouts, currentLevels, target, greedyResult.additionalCost,
+        greedyAssignment, modulesByKey, assistEfficiency, loadouts, currentLevels, target, greedyResult.additionalCost,
     );
-    const prunedOverrides = mergeOverrides(fixedOverrides, new Map(
+    const prunedOverrides = new Map(
         assignment.map((item) => [slotOverrideKey(item.moduleKey, item.slotNumber), { stat: item.stat, value: item.value }]),
-    ));
+    );
     const finalLoadoutsForLevelSearch = loadouts.map((loadout) => ({
         substats: computeLoadoutSubstats(modulesByKey, loadout.primaryKey, loadout.assistKey, assistEfficiency, prunedOverrides),
         durationLabMaxed: loadout.durationLabMaxed,
@@ -306,7 +295,7 @@ function findCheapestPlanAtEfficiency({ currentLevels, coreModules, assistEffici
  * it doesn't raise the cost, and restarts the scan each time something is
  * dropped (removing one substat can make another one redundant too).
  */
-function pruneRedundantAssignment(assignment, fixedOverrides, coreModules, assistEfficiency, loadouts, currentLevels, target, baselineCost) {
+function pruneRedundantAssignment(assignment, coreModules, assistEfficiency, loadouts, currentLevels, target, baselineCost) {
     let current = assignment;
     let currentCost = baselineCost;
     let changed = true;
@@ -316,9 +305,9 @@ function pruneRedundantAssignment(assignment, fixedOverrides, coreModules, assis
         for (let i = 0; i < current.length; i += 1) {
             const candidate = current.filter((_, index) => index !== i);
             if (hasDuplicateStatPerModule(candidate, coreModules)) continue; // the slot's old stat would return next to a planned one
-            const overrides = mergeOverrides(fixedOverrides, new Map(
+            const overrides = new Map(
                 candidate.map((item) => [slotOverrideKey(item.moduleKey, item.slotNumber), { stat: item.stat, value: item.value }]),
-            ));
+            );
             const loadoutsForSearch = loadouts.map((loadout) => ({
                 substats: computeLoadoutSubstats(coreModules, loadout.primaryKey, loadout.assistKey, assistEfficiency, overrides),
                 durationLabMaxed: loadout.durationLabMaxed,
@@ -372,7 +361,7 @@ function assistEfficiencyCouldMatter(coreModules, loadouts, eligibleSlots) {
  */
 function findCheapestPlan({
     currentLevels, coreModules, assistEfficiencyStoneLevel, assistEfficiencyLabLevel,
-    loadouts, eligibleSlots, fixedOverrides, target,
+    loadouts, eligibleSlots, target,
 }) {
     const sweeping = assistEfficiencyCouldMatter(coreModules, loadouts, eligibleSlots);
     const maxSweepLevel = sweeping ? ASSIST_CORE_EFFICIENCY_MAX_STONE_LEVEL : assistEfficiencyStoneLevel;
@@ -387,7 +376,7 @@ function findCheapestPlan({
     for (let stoneLevel = assistEfficiencyStoneLevel; stoneLevel <= maxSweepLevel; stoneLevel += 1) {
         const assistEfficiency = assistCoreEfficiencyFraction(stoneLevel, assistEfficiencyLabLevel);
         const innerPlan = findCheapestPlanAtEfficiency({
-            currentLevels, coreModules, assistEfficiency, loadouts, eligibleSlots, fixedOverrides, target, maxExhaustiveSlots,
+            currentLevels, coreModules, assistEfficiency, loadouts, eligibleSlots, target, maxExhaustiveSlots,
         });
         if (!innerPlan) continue;
 
@@ -423,7 +412,7 @@ function findCheapestPlan({
  */
 function findCheapestPlanViaLab({
     currentLevels, coreModules, assistEfficiencyStoneLevel, assistEfficiencyLabLevel,
-    loadouts, eligibleSlots, fixedOverrides, target,
+    loadouts, eligibleSlots, target,
     coinDiscountFraction = 0, labSpeedLabLevel = 0, labSpeedRelicPct = 0, speedUpMultiplier = 1,
     maxLabLevel = ASSIST_CORE_EFFICIENCY_MAX_LAB_LEVEL,
 }) {
@@ -441,7 +430,7 @@ function findCheapestPlanViaLab({
     for (let labLevel = assistEfficiencyLabLevel; labLevel <= maxSweepLevel; labLevel += 1) {
         const assistEfficiency = assistCoreEfficiencyFraction(assistEfficiencyStoneLevel, labLevel);
         const innerPlan = findCheapestPlanAtEfficiency({
-            currentLevels, coreModules, assistEfficiency, loadouts, eligibleSlots, fixedOverrides, target, maxExhaustiveSlots,
+            currentLevels, coreModules, assistEfficiency, loadouts, eligibleSlots, target, maxExhaustiveSlots,
         });
         if (!innerPlan) continue;
 
