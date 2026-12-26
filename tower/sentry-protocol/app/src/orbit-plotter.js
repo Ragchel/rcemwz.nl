@@ -962,14 +962,17 @@ function initPlotter(){
   }
 
   function populateArmorSelect(selectEl, options){
-    selectEl.innerHTML = options.length
-      ? options.map(o => {
-          const known = MODULE_NAMES[o.infoIndex];
-          const label = known ? known.name : ('infoIndex ' + o.infoIndex);
-          const rarityName = MODULE_RARITY_NAMES[o.rarityEnum] ?? ('rarity ' + o.rarityEnum);
-          return '<option value="' + (o.guid || '') + '">' + label + ' — ' + rarityName + '</option>';
-        }).join('')
-      : '<option value="">No owned Armor modules found</option>';
+    selectEl.innerHTML = options.length ? '' : '<option value="">No owned Armor modules found</option>';
+    // Text from the export only goes in through properties, never as HTML.
+    options.forEach(o => {
+      const known = MODULE_NAMES[o.infoIndex];
+      const label = known ? known.name : ('infoIndex ' + o.infoIndex);
+      const rarityName = MODULE_RARITY_NAMES[o.rarityEnum] ?? ('rarity ' + o.rarityEnum);
+      const opt = document.createElement('option');
+      opt.value = o.guid || '';
+      opt.textContent = label + ' — ' + rarityName;
+      selectEl.appendChild(opt);
+    });
   }
 
   function refreshArmorModules(modulesIndex){
