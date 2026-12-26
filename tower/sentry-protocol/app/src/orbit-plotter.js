@@ -406,6 +406,8 @@ function initPlotter(){
   const RANGED_LAB_STEP = 0.01;
   const RANGED_LAB_MAX_LEVEL = 30;
   const RANGED_ENEMY_RANGE_LAB_IDX = 226;
+  const ASSIST_ARMOR_SUBSTATS_LAB_IDX = 231;
+  const ASSIST_CORE_SUBSTATS_LAB_IDX = 233;
 
   // Fixed catalog order for the two workshop stat categories we need — copied
   // from TheTowerSDK's workshop-tracker-definitions.js CATEGORY_STATS, not
@@ -900,30 +902,17 @@ function initPlotter(){
     return result;
   }
 
-  // Mirrors sumArmorSubstatValue above but over the equipped Core modules.
-  function sumCoreSubstatValue(label){
-    let total = 0;
-    [currentCore.Primary, currentCore.Assist].forEach(item => {
-      if (!item) return;
-      item.effects.forEach((id, idx) => {
-        if (!id || !item.effectLocked[idx]) return;
-        const detail = SUBSTAT_DETAILS[id];
-        if (detail && detail[0] === label) {
-          const v = parseFloat(detail[2]);
-          if (!isNaN(v)) total += v;
-        }
-      });
-    });
-    return total;
-  }
-
-  // Any assist slot's own unlocked flag governs that category — the save's
-  // top-level assistModulesAvailable was found to read false even on a save
-  // where all 4 assist slots report unlocked:true, so it's not used here.
-  function isAssistArmorUnlocked(){
-    const slots = unwrapList(saveRoot.assistModuleSlots);
-    const armorSlot = slots.find(s => s && ASSIST_TYPE_TO_CATEGORY[coerceNum(s.type)] === 'Armor');
-    return !!(armorSlot && armorSlot.unlocked === true);
+  // Share of an assist module's substats that counts: 1% + 1% per stone level
+  // + 1% per lab level, as in the SDK's assistEfficiency(). Any assist slot's
+  // own unlocked flag governs that category — the save's top-level
+  // assistModulesAvailable was found to read false even on a save where all 4
+  // assist slots report unlocked:true, so it's not used here.
+  function assistEfficiency(category, labIndex){
+    const slot = unwrapList(saveRoot.assistModuleSlots).find(s => s && ASSIST_TYPE_TO_CATEGORY[coerceNum(s.type)] === category);
+    if (!slot || slot.unlocked !== true) return 0;
+    const stoneLevel = coerceNum(slot.substatEfficiencyLevel) ?? 0;
+    const labLevel = coerceNum(saveRoot.researchLevel && saveRoot.researchLevel[labIndex]) ?? 0;
+    return Math.min(1, (1 + stoneLevel + labLevel) / 100);
   }
 
   // Whether Sentry Protocol is equipped as Armor anywhere in this save - the
@@ -988,7 +977,7 @@ function initPlotter(){
 
     currentArmor = equipped;
     currentCore = resolveEquippedCore(modulesIndex);
-    $('modMineCount').value = sumCoreSubstatValue('Inner Land Mines - Quantity');
+    $('modMineCount').value = fmt(sumSubstatValue(currentCore, 'Inner Land Mines - Quantity', assistEfficiency('Core', ASSIST_CORE_SUBSTATS_LAB_IDX)), 2);
     renderModuleDetail('Primary');
     renderModuleDetail('Assist');
   }
@@ -1048,19 +1037,18 @@ function initPlotter(){
     return item.effects.some((id, idx) => id === 120 && item.effectLocked[idx]);
   }
 
-  // Sums an unlocked substat's numeric value (by label) across whichever
-  // Armor modules are equipped Primary/Assist in this preset - used for the
-  // Land Mine Radius module bonus, computed from the save rather than typed in.
-  function sumArmorSubstatValue(label){
+  // Sums an unlocked substat's numeric value (by label) over an equipped
+  // Primary/Assist pair, with the assist module at its real efficiency.
+  function sumSubstatValue(modules, label, assistShare){
     let total = 0;
-    [currentArmor.Primary, currentArmor.Assist].forEach(item => {
+    [[modules.Primary, 1], [modules.Assist, assistShare]].forEach(([item, share]) => {
       if (!item) return;
       item.effects.forEach((id, idx) => {
         if (!id || !item.effectLocked[idx]) return;
         const detail = SUBSTAT_DETAILS[id];
         if (detail && detail[0] === label) {
           const v = parseFloat(detail[2]);
-          if (!isNaN(v)) total += v;
+          if (!isNaN(v)) total += v * share;
         }
       });
     });
@@ -1083,19 +1071,9 @@ function initPlotter(){
     const vaultOrb = vaultUpgradeLevel(VAULT_ORBS_COUNT_VAULT_ID) > 0;
     $('vaultOrbNode').checked = vaultOrb;
 
-    // Assist Armor may not be unlocked at all yet.
-    const assistUnlocked = isAssistArmorUnlocked();
-    const primaryArmor = currentArmor.Primary;
-    const assistArmor = currentArmor.Assist;
-
-    $('primaryArmorOrbs').checked = hasOrbsSubstat(primaryArmor);
-
-    const effInput = $('assistArmorOrbsEff');
-    if (!assistUnlocked || !hasOrbsSubstat(assistArmor)) {
-      effInput.value = 0;
-    } else if (!effInput.value || effInput.value === '0') {
-      effInput.value = 100;
-    }
+    const armorAssistShare = assistEfficiency('Armor', ASSIST_ARMOR_SUBSTATS_LAB_IDX);
+    $('primaryArmorOrbs').checked = hasOrbsSubstat(currentArmor.Primary);
+    $('assistArmorOrbsEff').value = hasOrbsSubstat(currentArmor.Assist) ? Math.round(armorAssistShare * 100) : 0;
 
     // Once a save has loaded there's real data to pick from, so enable both
     // dropdowns unconditionally — the assist slot may not be unlocked yet
@@ -1104,7 +1082,7 @@ function initPlotter(){
     $('moduleAssistSelect').disabled = false;
 
     // Land Mine Radius module bonus: summed from the save, not typed in.
-    $('modMineRadius').value = fmt(sumArmorSubstatValue('Land Mine Radius'), 2);
+    $('modMineRadius').value = fmt(sumSubstatValue(currentArmor, 'Land Mine Radius', armorAssistShare), 2);
 
     // Auto-fills from the save as a starting point, but never locks the
     // control — the module might not be equipped yet in this save, but the
