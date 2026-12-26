@@ -550,7 +550,7 @@ function renderWorkspace(workspace, data) {
             farming: { ...state.farming },
             tournament: { ...state.tournament },
             lockOverrides: Array.from(lockOverrides.entries()),
-            target: Number(targetInput?.value),
+            target: targetInput?.valueAsNumber,
             labSpeedMultiplier: Number(labSpeedSelect?.value),
             assistLabCap: Number(labCapInput?.value),
         });
@@ -725,7 +725,7 @@ function renderWorkspace(workspace, data) {
         const resultEl = workspace.querySelector('[data-cf-planner-result]');
 
         try {
-            const target = Number(workspace.querySelector('[data-cf-target]').value);
+            const target = workspace.querySelector('[data-cf-target]').valueAsNumber;
             if (!Number.isFinite(target)) {
                 resultEl.innerHTML = '<p>Enter a target speed reduction first.</p>';
                 return;
